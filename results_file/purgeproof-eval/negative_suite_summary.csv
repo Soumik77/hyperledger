@@ -1,0 +1,7 @@
+case_name,runs,rejected_count,rejected_rate,state_ok_count,state_ok_rate,eventual_finalize_count,eventual_finalize_rate,mean_rejection_latency_ms,median_rejection_latency_ms
+double_finalization,10,10,1.0,10,1.0,10,1.0,31.9202,26.679000000000002
+duplicate_vpc,10,10,1.0,10,1.0,10,1.0,44.3138,39.6055
+finalize_before_approvals,10,10,1.0,10,1.0,9,0.9,33.5865,30.6025
+finalize_before_vpc_quorum,10,10,1.0,10,1.0,10,1.0,30.723200000000002,30.022
+vpc_before_local_purge,10,10,1.0,10,1.0,10,1.0,46.8726,43.697
+wrong_hash_vpc,10,10,1.0,10,1.0,10,1.0,43.7286,42.885000000000005

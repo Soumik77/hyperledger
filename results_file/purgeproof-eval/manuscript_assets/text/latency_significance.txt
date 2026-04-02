@@ -1,0 +1,6 @@
+Latency significance test
+Baseline n = 10
+Signed-VPC n = 10
+Mann-Whitney U statistic = 0.0
+p-value = 0.000183
+Interpretation: the latency difference is statistically significant at alpha = 0.05.

@@ -1,0 +1,12 @@
+Discussion
+
+The evaluation shows that the proposed purge protocol behaves correctly under coordinated approval, local purge,
+signed certification, and finalization. In particular, the protocol consistently blocked premature finalization during
+peer unavailability and preserved the anti-resurrection rule after successful finalization.
+
+However, resilience experiments also revealed 3/20 platform-level failures linked to Hyperledger Fabric’s
+private-data dissemination behavior under outage and recovery. These failures are important because they show that practical
+deployments must consider not only protocol logic but also middleware-level availability characteristics.
+
+The post-recovery success rate (17/20) and anti-resurrection blocking rate (17/20)
+suggest that the protocol remains logically robust even when some runs are affected by infrastructure-level dissemination issues.

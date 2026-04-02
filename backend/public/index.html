@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PurgeProof Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 14px;
+      font-weight: 700;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 14px;
+      border-radius: 10px;
+      overflow: auto;
+      font-size: 13px;
+      min-height: 120px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .small {
+      font-size: 13px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PurgeProof Dashboard</h1>
+    <p class="small">
+      Demo UI for patient record creation, purge workflow, VPC submission, and audit queries.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Create Patient Record</h2>
+        <label>Org</label>
+        <select id="createOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Patient ID</label>
+        <input id="createPatientId" value="P1001" />
+
+        <label>Visit ID</label>
+        <input id="createVisitId" value="V1001" />
+         <button type="button" id="generateIdsBtn" onclick="generateFreshIds()" style="background:#059669;">
+  Generate Fresh IDs </button>
+        <label>Private Data JSON</label>
+        <textarea id="createPrivateData">{
+  "diagnosis": "Type-2 diabetes",
+  "lab": "HbA1c 8.2",
+  "notes": "Created from dashboard"
+}</textarea>
+
+        <button id="createBtn" onclick="createRecord()">Create Record</button>
+      </div>
+
+      <div class="card">
+        <h2>Read Public Record</h2>
+        <label>Org</label>
+        <select id="readPublicOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Patient ID</label>
+        <input id="readPublicPatientId" value="P1001" />
+
+        <label>Visit ID</label>
+        <input id="readPublicVisitId" value="V1001" />
+
+        <button id="readPublicBtn"  onclick="readPublicRecord()">Read Public Record</button>
+      </div>
+
+      <div class="card">
+        <h2>Request Purge</h2>
+        <label>Org</label>
+        <select id="requestPurgeOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Patient ID</label>
+        <input id="requestPurgePatientId" value="P1001" />
+
+        <label>Visit ID</label>
+        <input id="requestPurgeVisitId" value="V1001" />
+
+        <label>Reason</label>
+        <input id="requestPurgeReason" value="patient-requested deletion" />
+
+        <button id="readPublicBtn"  onclick="requestPurge()">Request Purge</button>
+      </div>
+
+      <div class="card">
+        <h2>Approve Purge</h2>
+        <label>Org</label>
+        <select id="approveOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Purge ID</label>
+        <input id="approvePurgeId" />
+
+        <button id="approveBtn"  onclick="approvePurge()">Approve Purge</button>
+      </div>
+
+      <div class="card">
+        <h2>Execute Local Purge</h2>
+        <label>Org</label>
+        <select id="executeOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Purge ID</label>
+        <input id="executePurgeId" />
+
+        <button id="executeBtn" onclick="executeLocalPurge()">Execute Local Purge</button>
+      </div>
+
+      <div class="card">
+        <h2>Submit VPC</h2>
+        <label>Org</label>
+        <select id="vpcOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Purge ID</label>
+        <input id="vpcPurgeId" />
+
+        <label>Payload Hash</label>
+        <input id="vpcPayloadHash" />
+
+        <label>Local Check</label>
+        <input id="vpcLocalCheck" value="private-db-check-passed" />
+
+        <button id="vpcBtn" onclick="submitVPC()">Submit VPC</button>
+      </div>
+
+      <div class="card">
+        <h2>Finalize Purge</h2>
+        <label>Org</label>
+        <select id="finalizeOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Purge ID</label>
+        <input id="finalizePurgeId" />
+
+        <button id="finalizeBtn" onclick="finalizePurge()">Finalize Purge</button>
+      </div>
+
+      <div class="card">
+        <h2>Audit Queries</h2>
+        <label>Org</label>
+        <select id="auditOrg">
+          <option value="org1">org1</option>
+          <option value="org2">org2</option>
+        </select>
+
+        <label>Purge ID</label>
+        <input id="auditPurgeId" />
+
+        <div class="row">
+          <button id="listRequestsBtn"  onclick="listAllPurgeRequests()">List All Requests</button>
+          <button id="listRecordsBtn" onclick="listAllPurgeRecords()">List All Records</button>
+        </div>
+
+        <div class="row">
+          <button  id="getRequestBtn" onclick="getPurgeRequest()">Get Request</button>
+          <button  id="getRecordBtn" onclick="getPurgeRecord()">Get Record</button>
+        </div>
+
+        <button id="getVpcsBtn" onclick="getVPCs()">Get VPCs</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <h2>Output</h2>
+      <pre id="output">Ready.</pre>
+    </div>
+  </div>
+
+  <script>
+  const output = document.getElementById('output');
+  const pendingActions = new Set();
+
+  function show(data) {
+    output.textContent = typeof data === 'string'
+      ? data
+      : JSON.stringify(data, null, 2);
+  }
+
+  function setButtonBusy(buttonId, busy, busyText = 'Working...') {
+    const btn = document.getElementById(buttonId);
+    if (!btn) return;
+
+    if (busy) {
+      btn.dataset.originalText = btn.textContent;
+      btn.textContent = busyText;
+      btn.disabled = true;
+      btn.style.opacity = '0.7';
+      btn.style.cursor = 'not-allowed';
+    } else {
+      btn.textContent = btn.dataset.originalText || btn.textContent;
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+    }
+  }
+
+  async function runAction(actionKey, buttonId, fn) {
+    if (pendingActions.has(actionKey)) {
+      show({ ok: false, error: `Action already running: ${actionKey}` });
+      return null;
+    }
+
+    pendingActions.add(actionKey);
+    setButtonBusy(buttonId, true);
+
+    try {
+      return await fn();
+    } finally {
+      pendingActions.delete(actionKey);
+      setButtonBusy(buttonId, false);
+    }
+  }
+
+  async function apiFetch(url, options = {}) {
+    const res = await fetch(url, options);
+    const data = await res.json();
+    show(data);
+    return data;
+  }
+
+  function syncPatientVisitAcrossForms(patientId, visitId) {
+    document.getElementById('readPublicPatientId').value = patientId;
+    document.getElementById('readPublicVisitId').value = visitId;
+
+    document.getElementById('requestPurgePatientId').value = patientId;
+    document.getElementById('requestPurgeVisitId').value = visitId;
+  }
+
+  function generateFreshIds() {
+    const suffix = Date.now().toString().slice(-6);
+    const patientId = `P${suffix}`;
+    const visitId = `V${suffix}`;
+
+    document.getElementById('createPatientId').value = patientId;
+    document.getElementById('createVisitId').value = visitId;
+
+    syncPatientVisitAcrossForms(patientId, visitId);
+
+    show({
+      ok: true,
+      message: 'Generated fresh IDs',
+      patientId,
+      visitId
+    });
+  }
+
+  async function createRecord() {
+    return runAction('createRecord', 'createBtn', async () => {
+      const org = document.getElementById('createOrg').value;
+      const patientId = document.getElementById('createPatientId').value.trim();
+      const visitId = document.getElementById('createVisitId').value.trim();
+      const privateDataText = document.getElementById('createPrivateData').value;
+
+      let privateData;
+      try {
+        privateData = JSON.parse(privateDataText);
+      } catch {
+        show({ ok: false, error: 'Invalid JSON in private data field' });
+        return;
+      }
+
+      const data = await apiFetch('/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ org, patientId, visitId, privateData })
+      });
+
+      if (data?.ok) {
+        syncPatientVisitAcrossForms(patientId, visitId);
+      }
+
+      return data;
+    });
+  }
+
+  async function readPublicRecord() {
+    return runAction('readPublicRecord', 'readPublicBtn', async () => {
+      const org = document.getElementById('readPublicOrg').value;
+      const patientId = document.getElementById('readPublicPatientId').value.trim();
+      const visitId = document.getElementById('readPublicVisitId').value.trim();
+
+      const data = await apiFetch(`/records/${patientId}/${visitId}/public?org=${org}`);
+
+      if (data?.ok && data?.data?.payloadHash) {
+        document.getElementById('vpcPayloadHash').value = data.data.payloadHash;
+      }
+
+      return data;
+    });
+  }
+
+  async function requestPurge() {
+    return runAction('requestPurge', 'requestPurgeBtn', async () => {
+      const org = document.getElementById('requestPurgeOrg').value;
+      const patientId = document.getElementById('requestPurgePatientId').value.trim();
+      const visitId = document.getElementById('requestPurgeVisitId').value.trim();
+      const reason = document.getElementById('requestPurgeReason').value.trim();
+
+      const data = await apiFetch('/purges/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ org, patientId, visitId, reason })
+      });
+
+      if (data?.purgeId) {
+        document.getElementById('approvePurgeId').value = data.purgeId;
+        document.getElementById('executePurgeId').value = data.purgeId;
+        document.getElementById('vpcPurgeId').value = data.purgeId;
+        document.getElementById('finalizePurgeId').value = data.purgeId;
+        document.getElementById('auditPurgeId').value = data.purgeId;
+      }
+
+      return data;
+    });
+  }
+
+  async function approvePurge() {
+    return runAction('approvePurge', 'approveBtn', async () => {
+      const org = document.getElementById('approveOrg').value;
+      const purgeId = document.getElementById('approvePurgeId').value.trim();
+
+      return await apiFetch(`/purges/${purgeId}/approve?org=${org}`, {
+        method: 'POST'
+      });
+    });
+  }
+
+  async function executeLocalPurge() {
+    return runAction('executeLocalPurge', 'executeBtn', async () => {
+      const org = document.getElementById('executeOrg').value;
+      const purgeId = document.getElementById('executePurgeId').value.trim();
+
+      return await apiFetch(`/purges/${purgeId}/execute-local?org=${org}`, {
+        method: 'POST'
+      });
+    });
+  }
+
+  async function submitVPC() {
+    return runAction('submitVPC', 'vpcBtn', async () => {
+      const org = document.getElementById('vpcOrg').value;
+      const purgeId = document.getElementById('vpcPurgeId').value.trim();
+      const payloadHash = document.getElementById('vpcPayloadHash').value.trim();
+      const localCheck = document.getElementById('vpcLocalCheck').value.trim();
+
+      return await apiFetch(`/purges/${purgeId}/vpc?org=${org}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payloadHash, localCheck })
+      });
+    });
+  }
+
+  async function finalizePurge() {
+    return runAction('finalizePurge', 'finalizeBtn', async () => {
+      const org = document.getElementById('finalizeOrg').value;
+      const purgeId = document.getElementById('finalizePurgeId').value.trim();
+
+      return await apiFetch(`/purges/${purgeId}/finalize?org=${org}`, {
+        method: 'POST'
+      });
+    });
+  }
+
+  async function listAllPurgeRequests() {
+    return runAction('listAllPurgeRequests', 'listRequestsBtn', async () => {
+      const org = document.getElementById('auditOrg').value;
+      return await apiFetch(`/purges/requests?org=${org}`);
+    });
+  }
+
+  async function listAllPurgeRecords() {
+    return runAction('listAllPurgeRecords', 'listRecordsBtn', async () => {
+      const org = document.getElementById('auditOrg').value;
+      return await apiFetch(`/purges/records?org=${org}`);
+    });
+  }
+
+  async function getPurgeRequest() {
+    return runAction('getPurgeRequest', 'getRequestBtn', async () => {
+      const org = document.getElementById('auditOrg').value;
+      const purgeId = document.getElementById('auditPurgeId').value.trim();
+      return await apiFetch(`/purges/${purgeId}/request?org=${org}`);
+    });
+  }
+
+  async function getPurgeRecord() {
+    return runAction('getPurgeRecord', 'getRecordBtn', async () => {
+      const org = document.getElementById('auditOrg').value;
+      const purgeId = document.getElementById('auditPurgeId').value.trim();
+      return await apiFetch(`/purges/${purgeId}/record?org=${org}`);
+    });
+  }
+
+  async function getVPCs() {
+    return runAction('getVPCs', 'getVpcsBtn', async () => {
+      const org = document.getElementById('auditOrg').value;
+      const purgeId = document.getElementById('auditPurgeId').value.trim();
+      return await apiFetch(`/purges/${purgeId}/vpcs?org=${org}`);
+    });
+  }
+
+  window.addEventListener('load', () => {
+    generateFreshIds();
+  });
+</script>

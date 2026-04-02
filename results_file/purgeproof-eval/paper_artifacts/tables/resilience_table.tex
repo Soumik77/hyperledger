@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Fault-injection and resilience results under Org2 peer downtime.}
+\begin{tabular}{lrr}
+\hline
+Metric & Success / Runs & Rate (\%) \\
+\hline
+Org2 stop confirmed & 20/20 & 100.0 \\
+Org2 health-down confirmed & 20/20 & 100.0 \\
+Finalize blocked while Org2 down & 20/20 & 100.0 \\
+Org2 health recovery confirmed & 20/20 & 100.0 \\
+Finalized after recovery & 17/20 & 85.0 \\
+Anti-resurrection blocked & 17/20 & 85.0 \\
+Platform failure & 3/20 & 15.0 \\
+Protocol failure & 0/20 & 0.0 \\
+\hline
+\end{tabular}
+\end{table}

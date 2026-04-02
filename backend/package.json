@@ -1,0 +1,20 @@
+{
+  "name": "purgeproof-api",
+  "version": "1.0.0",
+  "description": "REST API for PurgeProof using Hyperledger Fabric Gateway",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.0",
+    "@hyperledger/fabric-gateway": "^1.10.0",
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  }
+}

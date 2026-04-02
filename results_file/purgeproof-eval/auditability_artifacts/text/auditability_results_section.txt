@@ -1,0 +1,13 @@
+Auditability Results Section
+
+We evaluated auditability completeness by executing the full purge workflow and then querying all expected
+audit artifacts: the purge request, the signed VPC set, the purge record, and the final public record state.
+Across 20 runs, the workflow finalized successfully in 20/20 runs.
+The purge request was present in 20/20 runs, and complete approval
+evidence was present in 20/20 runs. Two VPC records were
+present in 20/20 runs, with verified signed evidence in
+20/20 runs. The purge record was present in
+20/20 runs, and the public record remained in the finalized state
+in 20/20 runs. Overall, the complete expected audit trail was observed in
+20/20 runs. The mean total latency for querying the full audit trail was
+103.76 ms.

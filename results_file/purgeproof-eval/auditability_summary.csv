@@ -1,0 +1,2 @@
+runs,workflow_finalized_rate,purge_request_present_rate,purge_request_status_finalized_rate,purge_request_approvals_complete_rate,vpc_records_present_rate,vpc_orgs_complete_rate,vpc_verified_complete_rate,vpc_signature_fields_complete_rate,purge_record_present_rate,purge_record_required_orgs_complete_rate,purge_record_vpc_orgs_complete_rate,public_state_final_rate,audit_complete_rate,avg_total_audit_query_ms
+20,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,103.76155000000001

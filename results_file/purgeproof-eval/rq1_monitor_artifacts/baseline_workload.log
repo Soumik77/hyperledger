@@ -1,0 +1,22 @@
+Running mode=baseline, iteration=1
+  success=True total_ms=12789.383 status=PURGING purge_id=55a425fc91a84b4b696b842d043ec81190ba1e37a9d4c3ab96bfa16c35b84cee
+Running mode=baseline, iteration=2
+  success=True total_ms=12714.411 status=PURGING purge_id=173962c46f3ccc713ab58a1690d2a6f583980f547463263bd189f378b0d4f9b1
+Running mode=baseline, iteration=3
+  success=True total_ms=12761.348 status=PURGING purge_id=7f19f88f45f2bb1af78db0c00e9215568d354f1a5200843265d7d93a2b650c78
+Running mode=baseline, iteration=4
+  success=True total_ms=12756.33 status=PURGING purge_id=2f9013396ddcda41198eaeb1b132121107c8b585b19a727019df0cca595d6d10
+Running mode=baseline, iteration=5
+  success=True total_ms=12859.552 status=PURGING purge_id=2c1422937ea3f703463c76dadc3d8a6d2af80325e9fc599a7743071fd2a0de9f
+Running mode=baseline, iteration=6
+  success=True total_ms=12785.115 status=PURGING purge_id=84ff9f3ebd50b9bacefe0c9ad2661e11817b2a9a0e88ffe3f2ab3acd3e57cb58
+Running mode=baseline, iteration=7
+  success=True total_ms=12813.773 status=PURGING purge_id=9270859007af3ac53149cfbfc5d1859358c90c924d52f8d5beb7a1fdfc09369f
+Running mode=baseline, iteration=8
+  success=True total_ms=12835.721 status=PURGING purge_id=475041ad3c1bf62fc51289eae221ab18dce5b75be8a5619750466e4cdb63ddba
+Running mode=baseline, iteration=9
+  success=True total_ms=12813.183 status=PURGING purge_id=43a04aa233f1d0056faac2be892f93128c1a29fd2fddf369bcb848df4f07183b
+Running mode=baseline, iteration=10
+  success=True total_ms=12757.45 status=PURGING purge_id=651b5e6cca6f0df3947f2816ad94d66ba836a61373ad322e3ab90735df2d4e19
+
+Saved results to /home/soumik_datta/projects/purgeproof-eval/baseline_results.csv

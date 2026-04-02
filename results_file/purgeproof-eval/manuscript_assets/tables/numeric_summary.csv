@@ -1,0 +1,3 @@
+mode,runs,mean_total_ms,median_total_ms,std_total_ms,mean_finalize_ms,median_finalize_ms
+baseline,10,12553.5667,12500.9,155.56069374366712,,
+signed_vpc,10,18968.8536,18984.118000000002,120.18332880987242,14665.9603,14680.486

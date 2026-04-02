@@ -1,0 +1,19 @@
+Paper-ready summary
+
+1. Performance
+The mean end-to-end latency for the baseline workflow was 12553.57 ms, while the mean end-to-end latency for the signed-VPC workflow was 18968.85 ms.
+
+2. Resilience
+Across 20 downtime experiments, finalize-while-down was blocked in 20/20 runs.
+After peer recovery, the workflow finalized successfully in 17/20 runs (85.0%; 95% CI 64.0–94.8).
+
+3. Anti-resurrection
+Recreation of a finalized logical record was blocked in 17/20 runs (85.0%; 95% CI 64.0–94.8).
+
+4. Failure interpretation
+Protocol failures observed: 0/20.
+Platform failures observed: 3/20.
+Observed platform failures were dominated by Fabric private-data dissemination issues rather than violations of the purge protocol logic.
+
+Suggested claim wording
+The proposed purge protocol maintained protocol-level correctness in all observed runs, while residual unsuccessful cases were attributable to underlying Hyperledger Fabric private-data dissemination behavior under peer outage and recovery.

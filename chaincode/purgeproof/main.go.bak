@@ -1,0 +1,432 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/hyperledger/fabric-contract-api-go/contractapi"
+)
+
+const privateCollection = "patientSensitiveCollection"
+
+type SmartContract struct {
+	contractapi.Contract
+}
+
+type PatientPublic struct {
+	DocType     string `json:"docType"`
+	PatientID   string `json:"patientId"`
+	VisitID     string `json:"visitId"`
+	LogicalKey  string `json:"logicalKey"`
+	PayloadHash string `json:"payloadHash"`
+	CreatedBy   string `json:"createdBy"`
+	CreatedMSP  string `json:"createdMsp"`
+	CreatedAt   string `json:"createdAt"`
+	Status      string `json:"status"`
+	Purged      bool   `json:"purged"`
+}
+
+type PurgeRequest struct {
+	DocType      string   `json:"docType"`
+	PurgeID      string   `json:"purgeId"`
+	LogicalKey   string   `json:"logicalKey"`
+	Reason       string   `json:"reason"`
+	RequestedBy  string   `json:"requestedBy"`
+	RequestedMSP string   `json:"requestedMsp"`
+	RequestedAt  string   `json:"requestedAt"`
+	Status       string   `json:"status"`
+	Approvals    []string `json:"approvals"`
+}
+
+type VPCRecord struct {
+	DocType      string `json:"docType"`
+	PurgeID      string `json:"purgeId"`
+	OrgMSP       string `json:"orgMsp"`
+	SubmitterID  string `json:"submitterId"`
+	PayloadHash  string `json:"payloadHash"`
+	LocalCheck   string `json:"localCheck"`
+	SubmittedAt  string `json:"submittedAt"`
+	SubmittedTx  string `json:"submittedTx"`
+}
+
+type PurgeRecord struct {
+	DocType      string   `json:"docType"`
+	PurgeID      string   `json:"purgeId"`
+	LogicalKey   string   `json:"logicalKey"`
+	RequiredOrgs []string `json:"requiredOrgs"`
+	VPCOrgs      []string `json:"vpcOrgs"`
+	FinalizedAt  string   `json:"finalizedAt"`
+	FinalizedBy  string   `json:"finalizedBy"`
+	FinalizedMSP string   `json:"finalizedMsp"`
+}
+
+func nowUTC() string {
+	return time.Now().UTC().Format(time.RFC3339)
+}
+
+func requiredOrgs() []string {
+	return []string{"Org1MSP", "Org2MSP"}
+}
+
+func logicalKey(patientID, visitID string) string {
+	return fmt.Sprintf("patient:%s:visit:%s", patientID, visitID)
+}
+
+func publicKey(logical string) string {
+	return "public:" + logical
+}
+
+func purgeRequestKey(purgeID string) string {
+	return "purgeRequest:" + purgeID
+}
+
+func purgeRecordKey(purgeID string) string {
+	return "purgeRecord:" + purgeID
+}
+
+func antiResurrectionKey(logical string) string {
+	return "purgedLogicalKey:" + logical
+}
+
+func vpcKey(purgeID, orgMSP string) string {
+	return fmt.Sprintf("vpc:%s:%s", purgeID, orgMSP)
+}
+
+func contains(xs []string, x string) bool {
+	for _, v := range xs {
+		if v == x {
+			return true
+		}
+	}
+	return false
+}
+
+func sortedUnique(xs []string) []string {
+	m := map[string]struct{}{}
+	for _, x := range xs {
+		m[x] = struct{}{}
+	}
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (s *SmartContract) clientID(ctx contractapi.TransactionContextInterface) (string, error) {
+	return ctx.GetClientIdentity().GetID()
+}
+
+func (s *SmartContract) clientMSP(ctx contractapi.TransactionContextInterface) (string, error) {
+	return ctx.GetClientIdentity().GetMSPID()
+}
+
+func (s *SmartContract) readPublic(ctx contractapi.TransactionContextInterface, logical string) (*PatientPublic, error) {
+	b, err := ctx.GetStub().GetState(publicKey(logical))
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, errors.New("public record not found")
+	}
+	var rec PatientPublic
+	if err := json.Unmarshal(b, &rec); err != nil {
+		return nil, err
+	}
+	return &rec, nil
+}
+
+func (s *SmartContract) readPurgeRequest(ctx contractapi.TransactionContextInterface, purgeID string) (*PurgeRequest, error) {
+	b, err := ctx.GetStub().GetState(purgeRequestKey(purgeID))
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, errors.New("purge request not found")
+	}
+	var req PurgeRequest
+	if err := json.Unmarshal(b, &req); err != nil {
+		return nil, err
+	}
+	return &req, nil
+}
+
+func (s *SmartContract) putState(ctx contractapi.TransactionContextInterface, key string, v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return ctx.GetStub().PutState(key, b)
+}
+
+func (s *SmartContract) CreatePatientRecord(ctx contractapi.TransactionContextInterface, patientID string, visitID string) error {
+	logical := logicalKey(patientID, visitID)
+
+	anti, err := ctx.GetStub().GetState(antiResurrectionKey(logical))
+	if err != nil {
+		return err
+	}
+	if anti != nil {
+		return fmt.Errorf("anti-resurrection rule: logical record %s has already been finalized as purged", logical)
+	}
+
+	publicBytes, err := ctx.GetStub().GetState(publicKey(logical))
+	if err != nil {
+		return err
+	}
+	if publicBytes != nil {
+		return fmt.Errorf("record %s already exists", logical)
+	}
+
+	transient, err := ctx.GetStub().GetTransient()
+	if err != nil {
+		return err
+	}
+	privateJSON, ok := transient["private_properties"]
+	if !ok || len(privateJSON) == 0 {
+		return errors.New("transient field private_properties is required")
+	}
+
+	h := sha256.Sum256(privateJSON)
+	payloadHash := hex.EncodeToString(h[:])
+
+	if err := ctx.GetStub().PutPrivateData(privateCollection, logical, privateJSON); err != nil {
+		return err
+	}
+
+	cid, err := s.clientID(ctx)
+	if err != nil {
+		return err
+	}
+	msp, err := s.clientMSP(ctx)
+	if err != nil {
+		return err
+	}
+
+	rec := PatientPublic{
+		DocType:     "patientPublic",
+		PatientID:   patientID,
+		VisitID:     visitID,
+		LogicalKey:  logical,
+		PayloadHash: payloadHash,
+		CreatedBy:   cid,
+		CreatedMSP:  msp,
+		CreatedAt:   nowUTC(),
+		Status:      "ACTIVE",
+		Purged:      false,
+	}
+
+	return s.putState(ctx, publicKey(logical), rec)
+}
+
+func (s *SmartContract) ReadPublicRecord(ctx contractapi.TransactionContextInterface, patientID string, visitID string) (*PatientPublic, error) {
+	return s.readPublic(ctx, logicalKey(patientID, visitID))
+}
+
+func (s *SmartContract) ReadPrivateRecord(ctx contractapi.TransactionContextInterface, patientID string, visitID string) (string, error) {
+	logical := logicalKey(patientID, visitID)
+	b, err := ctx.GetStub().GetPrivateData(privateCollection, logical)
+	if err != nil {
+		return "", err
+	}
+	if b == nil {
+		return "", errors.New("private record not found")
+	}
+	return string(b), nil
+}
+
+func (s *SmartContract) RequestPurge(ctx contractapi.TransactionContextInterface, patientID string, visitID string, reason string) (string, error) {
+	logical := logicalKey(patientID, visitID)
+	pub, err := s.readPublic(ctx, logical)
+	if err != nil {
+		return "", err
+	}
+	if pub.Purged {
+		return "", errors.New("record already purged")
+	}
+
+	cid, err := s.clientID(ctx)
+	if err != nil {
+		return "", err
+	}
+	msp, err := s.clientMSP(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	purgeID := ctx.GetStub().GetTxID()
+	req := PurgeRequest{
+		DocType:      "purgeRequest",
+		PurgeID:      purgeID,
+		LogicalKey:   logical,
+		Reason:       reason,
+		RequestedBy:  cid,
+		RequestedMSP: msp,
+		RequestedAt:  nowUTC(),
+		Status:       "REQUESTED",
+		Approvals:    []string{},
+	}
+
+	pub.Status = "PURGE_REQUESTED"
+	if err := s.putState(ctx, purgeRequestKey(purgeID), req); err != nil {
+		return "", err
+	}
+	if err := s.putState(ctx, publicKey(logical), pub); err != nil {
+		return "", err
+	}
+	return purgeID, nil
+}
+
+func (s *SmartContract) ApprovePurge(ctx contractapi.TransactionContextInterface, purgeID string) error {
+	req, err := s.readPurgeRequest(ctx, purgeID)
+	if err != nil {
+		return err
+	}
+	msp, err := s.clientMSP(ctx)
+	if err != nil {
+		return err
+	}
+	if !contains(requiredOrgs(), msp) {
+		return fmt.Errorf("%s is not an allowed approving org", msp)
+	}
+	if !contains(req.Approvals, msp) {
+		req.Approvals = append(req.Approvals, msp)
+		req.Approvals = sortedUnique(req.Approvals)
+	}
+	if len(req.Approvals) == len(requiredOrgs()) {
+		req.Status = "APPROVED"
+	}
+	return s.putState(ctx, purgeRequestKey(purgeID), req)
+}
+
+func (s *SmartContract) ExecuteLocalPurge(ctx contractapi.TransactionContextInterface, purgeID string) error {
+	req, err := s.readPurgeRequest(ctx, purgeID)
+	if err != nil {
+		return err
+	}
+	if req.Status != "APPROVED" {
+		return errors.New("purge request is not yet approved by all required orgs")
+	}
+
+	if err := ctx.GetStub().PurgePrivateData(privateCollection, req.LogicalKey); err != nil {
+		return err
+	}
+
+	pub, err := s.readPublic(ctx, req.LogicalKey)
+	if err != nil {
+		return err
+	}
+	pub.Status = "PURGING"
+	return s.putState(ctx, publicKey(req.LogicalKey), pub)
+}
+
+func (s *SmartContract) SubmitVPC(ctx contractapi.TransactionContextInterface, purgeID string, payloadHash string, localCheck string) error {
+	req, err := s.readPurgeRequest(ctx, purgeID)
+	if err != nil {
+		return err
+	}
+	if req.Status != "APPROVED" {
+		return errors.New("purge request must be approved before submitting VPCs")
+	}
+
+	cid, err := s.clientID(ctx)
+	if err != nil {
+		return err
+	}
+	msp, err := s.clientMSP(ctx)
+	if err != nil {
+		return err
+	}
+	if !contains(requiredOrgs(), msp) {
+		return fmt.Errorf("%s is not an allowed org for VPC submission", msp)
+	}
+
+	vpc := VPCRecord{
+		DocType:     "vpcRecord",
+		PurgeID:     purgeID,
+		OrgMSP:      msp,
+		SubmitterID: cid,
+		PayloadHash: payloadHash,
+		LocalCheck:  localCheck,
+		SubmittedAt: nowUTC(),
+		SubmittedTx: ctx.GetStub().GetTxID(),
+	}
+
+	return s.putState(ctx, vpcKey(purgeID, msp), vpc)
+}
+
+func (s *SmartContract) FinalizePurge(ctx contractapi.TransactionContextInterface, purgeID string) error {
+	req, err := s.readPurgeRequest(ctx, purgeID)
+	if err != nil {
+		return err
+	}
+	if req.Status != "APPROVED" {
+		return errors.New("purge request must be APPROVED before finalization")
+	}
+
+	found := []string{}
+	for _, org := range requiredOrgs() {
+		b, err := ctx.GetStub().GetState(vpcKey(purgeID, org))
+		if err != nil {
+			return err
+		}
+		if b != nil {
+			found = append(found, org)
+		}
+	}
+	found = sortedUnique(found)
+	if len(found) != len(requiredOrgs()) {
+		return fmt.Errorf("cannot finalize purge: VPC quorum not met, found=%v required=%v", found, requiredOrgs())
+	}
+
+	cid, err := s.clientID(ctx)
+	if err != nil {
+		return err
+	}
+	msp, err := s.clientMSP(ctx)
+	if err != nil {
+		return err
+	}
+
+	record := PurgeRecord{
+		DocType:      "purgeRecord",
+		PurgeID:      purgeID,
+		LogicalKey:   req.LogicalKey,
+		RequiredOrgs: requiredOrgs(),
+		VPCOrgs:      found,
+		FinalizedAt:  nowUTC(),
+		FinalizedBy:  cid,
+		FinalizedMSP: msp,
+	}
+
+	pub, err := s.readPublic(ctx, req.LogicalKey)
+	if err != nil {
+		return err
+	}
+	pub.Status = "PURGED_FINAL"
+	pub.Purged = true
+
+	if err := s.putState(ctx, purgeRecordKey(purgeID), record); err != nil {
+		return err
+	}
+	if err := ctx.GetStub().PutState(antiResurrectionKey(req.LogicalKey), []byte(nowUTC())); err != nil {
+		return err
+	}
+	return s.putState(ctx, publicKey(req.LogicalKey), pub)
+}
+
+func main() {
+	cc, err := contractapi.NewChaincode(&SmartContract{})
+	if err != nil {
+		panic(fmt.Sprintf("failed to create chaincode: %v", err))
+	}
+	if err := cc.Start(); err != nil {
+		panic(fmt.Sprintf("failed to start chaincode: %v", err))
+	}
+}

@@ -1,0 +1,23 @@
+{
+  "overall_counts": {
+    "expected_protocol_rejection": 60,
+    "unknown_failure": 17,
+    "platform_failure": 3
+  },
+  "by_source_counts": {
+    "negative_suite": {
+      "expected_protocol_rejection": 60
+    },
+    "resilience": {
+      "unknown_failure": 17,
+      "platform_failure": 3
+    }
+  },
+  "interpretation": {
+    "expected_protocol_rejection": "Invalid operation was correctly rejected and state remained safe.",
+    "protocol_failure": "Unexpected logic/correctness failure in the protocol path.",
+    "platform_failure": "Underlying Fabric / network / dissemination / availability problem.",
+    "unknown_failure": "Failure did not match the rule set and needs manual inspection.",
+    "success": "Run completed successfully and is not counted as a failure."
+  }
+}

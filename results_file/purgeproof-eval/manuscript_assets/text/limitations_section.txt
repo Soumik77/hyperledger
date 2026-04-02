@@ -1,0 +1,14 @@
+Limitations
+
+First, the current implementation is evaluated on a Hyperledger Fabric test-network deployment with two organizations,
+which may not capture all operational conditions of production-grade multi-organization healthcare networks.
+
+Second, signed VPCs currently rely on backend-admin signing keys for demonstration purposes. A production deployment
+should support stronger role separation, dedicated certificate lifecycles, and hardware-backed key protection.
+
+Third, some unsuccessful runs were caused by platform-level private-data dissemination behavior during peer outage and recovery.
+Although these failures do not indicate protocol-level correctness violations, they limit the current implementation’s
+observed end-to-end resilience in practice.
+
+Fourth, the current performance evaluation focuses on workflow latency and resilience rather than large-scale throughput under
+heavy concurrent workloads.

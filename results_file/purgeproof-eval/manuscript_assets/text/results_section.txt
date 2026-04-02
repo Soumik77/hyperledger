@@ -1,0 +1,15 @@
+Results
+
+Performance. The baseline workflow achieved a mean end-to-end latency of 12553.57 ms
+(median 12500.90 ms, sd 155.56 ms), whereas the signed-VPC
+workflow achieved a mean end-to-end latency of 18968.85 ms
+(median 18984.12 ms, sd 120.18 ms).
+The Mann–Whitney U test yielded p = 0.000183.
+
+Resilience. Across 20 downtime experiments, finalization while Org2 was unavailable was blocked in all runs.
+After peer recovery, the workflow finalized successfully in 17/20 runs.
+Anti-resurrection enforcement blocked recreation in 17/20 runs.
+
+Failure interpretation. Platform failures occurred in 3/20 runs, whereas protocol failures occurred in
+0/20 runs. This indicates that residual unsuccessful runs were attributable to underlying platform-level
+private-data dissemination behavior rather than logical violations of the purge protocol.

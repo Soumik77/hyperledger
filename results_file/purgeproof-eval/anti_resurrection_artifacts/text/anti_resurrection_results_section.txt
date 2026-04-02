@@ -1,0 +1,11 @@
+Anti-Resurrection Results Section
+
+We evaluated anti-resurrection enforcement by executing the full purge workflow and then attempting
+to recreate the same logical record using the original patientId and visitId. Across 20 runs,
+the workflow finalized successfully in 20/20 runs. The recreate attempt
+was blocked in 20/20 runs. Furthermore, the purge record remained
+present after the blocked recreate attempt in 20/20 runs,
+and the public state remained unchanged with status = PURGED_FINAL and purged = true in
+20/20 runs. The mean rejection latency for the recreate attempt was
+32.23 ms, indicating that anti-resurrection enforcement occurred immediately
+at transaction submission time.

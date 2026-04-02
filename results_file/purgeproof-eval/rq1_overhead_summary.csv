@@ -1,0 +1,3 @@
+mode,return_code,elapsed_sec,completed_runs,throughput_workflows_per_sec,avg_cpu_pct_total,max_cpu_pct_total,avg_mem_mib_total,max_mem_mib_total,results_csv,stats_csv,log_file
+baseline,0,128.357,10,0.077908,9.847,15.84,228.167,255.36,baseline_results.csv,rq1_monitor_artifacts/baseline_docker_stats.csv,rq1_monitor_artifacts/baseline_workload.log
+signed_vpc,0,191.482,10,0.052224,9.83,18.3,256.635,263.18,signed_results.csv,rq1_monitor_artifacts/signed_vpc_docker_stats.csv,rq1_monitor_artifacts/signed_vpc_workload.log

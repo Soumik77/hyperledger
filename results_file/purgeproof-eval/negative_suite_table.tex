@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Negative-test safety evaluation results.}
+\begin{tabular}{lrrrr}
+\hline
+Case & Runs & Reject Rate (\%) & State Safe (\%) & Mean Reject Latency (ms) \\
+\hline
+double_finalization & 10 & 100.0 & 100.0 & 31.92 \\
+duplicate_vpc & 10 & 100.0 & 100.0 & 44.31 \\
+finalize_before_approvals & 10 & 100.0 & 100.0 & 33.59 \\
+finalize_before_vpc_quorum & 10 & 100.0 & 100.0 & 30.72 \\
+vpc_before_local_purge & 10 & 100.0 & 100.0 & 46.87 \\
+wrong_hash_vpc & 10 & 100.0 & 100.0 & 43.73 \\
+\hline
+\end{tabular}
+\end{table}
